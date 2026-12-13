@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #f7f7f8; font: 14px/1.5 system-ui, sans-serif; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 16px;
+      padding: 16px;
+      height: 100%;
+    }
+    .viewer {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      background: #f7f7f8;
+    }
+    .viewer iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+    .panel h3 { margin: 0 0 8px; font-size: 14px; }
+    .panel input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 13px;
+    }
+    .panel button {
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #f3f4f6;
+      cursor: pointer;
+      font: inherit;
+    }
+    .panel button:hover { background: #e5e7eb; }
+    .ad {
+      flex: 1;
+      border: 2px dashed #d1d5db;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      background: #fff;
+      min-height: 200px;
+    }
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .sidebar { flex-direction: row; }
+      .ad { min-height: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="viewer">
+      <iframe id="frame" title="Viewer" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <h3>URL</h3>
+        <input id="src" type="url" placeholder="https://…/model.glb">
+        <button id="go">Show</button>
+      </div>
+      <div class="ad">
+        Advertisment<br>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const frame = document.getElementById('frame');
+    const input = document.getElementById('src');
+    const go = document.getElementById('go');
+
+    function setSrc(url) {
+      if (!url) return;
+      frame.src = 'embed.html?src=' + encodeURIComponent(url);
+      history.replaceState(null, '', '?src=' + encodeURIComponent(url));
+      input.value = url;
+    }
+
+    const initial = new URLSearchParams(location.search).get('src') || './demo.glb';
+    setSrc(initial);
+
+    go.onclick = () => setSrc(input.value.trim());
+    input.onkeydown = (e) => { if (e.key === 'Enter') setSrc(input.value.trim()); };
+  </script>
+</body>
+</html>
