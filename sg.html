@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f7f8">
+  <title>3D Viewer</title>
+
+  <script type="module"
+    src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js">
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #f7f7f8;
+    }
+
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100dvh;
+      min-height: 0;
+    }
+
+    .viewer {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #f7f7f8;
+    }
+
+    model-viewer {
+      display: block;
+      width: 100%;
+      height: 100%;
+      --poster-color: #f7f7f8;
+      background: #f7f7f8;
+    }
+
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #6b7280;
+      background: #f7f7f8;
+      font: 500 14px/1.4 system-ui, sans-serif;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    .loading[hidden] { display: none; }
+
+    .progress {
+      width: 120px;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 2px;
+      background: #e5e7eb;
+    }
+
+    .progress > i {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: #6567c9;
+      transition: width .15s linear;
+    }
+
+    .error { color: #b42318; }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="viewer" aria-label="3D model viewer">
+      <model-viewer
+        id="model"
+        alt="3D model"
+        camera-controls
+        auto-rotate
+        camera-orbit="0deg 75deg auto"
+        exposure="1"
+        shadow-intensity="0.9"
+        environment-image="https://modelviewer.dev/shared-assets/environments/neutral.hdr"
+        loading="eager"
+        interaction-prompt="none">
+      </model-viewer>
+
+      <div class="loading" id="loading" role="status" aria-live="polite">
+        <div class="progress"><i id="progress"></i></div>
+        <span id="status">Loading…</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const telegram = window.Telegram?.WebApp;
+      if (telegram) {
+        telegram.ready();
+        telegram.expand();
+      }
+
+      const model = document.getElementById('model');
+      const loading = document.getElementById('loading');
+      const progress = document.getElementById('progress');
+      const status = document.getElementById('status');
+
+      const params = new URLSearchParams(window.location.search);
+      const startParam = telegram?.initDataUnsafe?.start_param;
+
+      let initial = params.get('src') || startParam || './demo.glb';
+
+      // Telegram start_param may contain an encoded URL.
+      try {
+        initial = decodeURIComponent(initial);
+      } catch (_) {}
+
+      function safeModelUrl(raw) {
+        try {
+          const url = new URL(raw, window.location.href);
+          return ['https:', 'http:'].includes(url.protocol) ? url.href : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const src = safeModelUrl(initial);
+
+      if (!src) {
+        status.textContent = 'Invalid model URL';
+        status.classList.add('error');
+      } else {
+        model.src = src;
+      }
+
+      model.addEventListener('progress', (event) => {
+        const value = event.detail.totalProgress || 0;
+        progress.style.width = `${Math.round(value * 100)}%`;
+        status.textContent = `${Math.round(value * 100)}%`;
+      });
+
+      model.addEventListener('load', () => {
+        loading.hidden = true;
+      });
+
+      model.addEventListener('error', () => {
+        status.textContent = 'Could not load 3D model';
+        status.classList.add('error');
+        progress.style.width = '0%';
+      });
+    })();
+  </script>
+</body>
+</html>
