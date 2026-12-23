@@ -155,12 +155,20 @@
     }
 
     .tagline {
-      font-size: clamp(11px, 1.3vw, 13px);
-      letter-spacing: 0.26em;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(154, 178, 255, 0.28);
+      background: rgba(6, 9, 18, 0.78);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 28px rgba(5, 6, 10, 0.72);
+      font-size: clamp(10px, 1.15vw, 12px);
+      letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: var(--fg);
+      max-width: 100%;
     }
-
     .cta {
       pointer-events: auto;
       display: inline-flex;
