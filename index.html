@@ -1,109 +1,327 @@
-<!DOCTYPE html>
+<!doctype html>
+<html lang="en" data-lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3D Viewer</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MeshOk — @mesh0kbot</title>
+  <meta name="description" content="Photo to mesh Telegram bot." />
+  <meta name="theme-color" content="#05060a" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
   <style>
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; background: #f7f7f8; font: 14px/1.5 system-ui, sans-serif; }
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 320px;
-      gap: 16px;
-      padding: 16px;
+    :root {
+      --bg: #05060a;
+      --fg: #eef2ff;
+      --muted: rgba(238, 242, 255, 0.58);
+      --line: rgba(154, 178, 255, 0.22);
+      --glow-a: rgba(72, 118, 255, 0.34);
+      --glow-b: rgba(146, 108, 255, 0.24);
+      --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
       height: 100%;
-    }
-    .viewer {
-      border-radius: 8px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-mono);
       overflow: hidden;
-      border: 1px solid #e5e7eb;
-      background: #f7f7f8;
+      -webkit-font-smoothing: antialiased;
     }
-    .viewer iframe { display: block; width: 100%; height: 100%; border: 0; }
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .panel {
-      border: 1px solid #e5e7ec;
-      border-radius: 8px;
-      padding: 12px;
-      background: #fff;
-    }
-    .panel h3 { margin: 0 0 8px; font-size: 14px; }
-    .panel input {
+
+    .stage {
+      position: relative;
       width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      font: inherit;
-      font-size: 13px;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse 68% 54% at 50% 52%, var(--glow-a), transparent 70%),
+        radial-gradient(ellipse 46% 42% at 64% 40%, var(--glow-b), transparent 72%),
+        var(--bg);
     }
-    .panel button {
-      margin-top: 8px;
-      width: 100%;
-      padding: 8px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      background: #f3f4f6;
-      cursor: pointer;
-      font: inherit;
+
+    .stage::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        linear-gradient(to right, var(--line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at 50% 50%, #000 22%, transparent 78%);
     }
-    .panel button:hover { background: #e5e7eb; }
-    .ad {
-      flex: 1;
-      border: 2px dashed #d1d5db;
-      border-radius: 8px;
+
+    .topbar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      color: #9ca3af;
-      background: #fff;
-      min-height: 200px;
+      justify-content: space-between;
+      padding: clamp(18px, 3vw, 32px) clamp(20px, 4vw, 48px);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
-    @media (max-width: 768px) {
-      .layout { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-      .sidebar { flex-direction: row; }
-      .ad { min-height: 120px; }
+
+    .handle {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 180ms ease;
+    }
+    .handle:hover { color: var(--fg); }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(10px);
+    }
+
+    .lang-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: rgba(238, 242, 255, 0.14);
+      color: var(--fg);
+    }
+
+    .center {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 12px clamp(20px, 4vw, 48px);
+    }
+
+    .visual {
+      position: relative;
+      width: min(520px, 78vw, 56dvh);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 28px;
+      filter: contrast(1.06) saturate(1.12);
+      mask-image: radial-gradient(circle at 50% 50%, #000 58%, transparent 96%);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(6px, 3%, 28px);
+      gap: 14px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(44px, 9vw, 96px);
+      line-height: 0.92;
+      letter-spacing: -0.05em;
+      /* text-transform: uppercase; */
+      text-shadow: 0 10px 40px rgba(5, 6, 10, 0.85);
+    }
+
+    .tagline {
+      font-size: clamp(11px, 1.3vw, 13px);
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cta {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(238, 242, 255, 0.28);
+      background: rgba(12, 16, 30, 0.65);
+      backdrop-filter: blur(14px);
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+    .cta:hover {
+      transform: translateY(-1px);
+      border-color: rgba(122, 198, 255, 0.72);
+      background: rgba(34, 110, 214, 0.24);
+      box-shadow: 0 0 28px rgba(42, 171, 238, 0.22);
+    }
+
+    .tg-plane {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cta:hover .tg-plane {
+      transform: translate(2px, -2px) rotate(-6deg);
+    }
+
+    .foot {
+      display: flex;
+      justify-content: center;
+      padding: 16px 24px clamp(18px, 3vw, 30px);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
-  <div class="layout">
-    <div class="viewer">
-      <iframe id="frame" title="Viewer" sandbox="allow-scripts allow-same-origin"></iframe>
-    </div>
+  <div class="stage">
+    <header class="topbar">
+      <a class="handle" href="https://t.me/mesh0kbot" target="_blank" rel="noopener noreferrer">@mesh0kbot</a>
+      <nav class="lang-switch" aria-label="Language" id="langSwitch"></nav>
+    </header>
 
-    <aside class="sidebar">
-      <div class="panel">
-        <h3>URL</h3>
-        <input id="src" type="url" placeholder="https://…/model.glb">
-        <button id="go">Show</button>
+    <main class="center">
+      <div class="visual">
+        <img id="meshArt" src="klein.png" alt="" />
+        <div class="overlay">
+          <h1 class="brand" data-i18n="brand"></h1>
+          <p class="tagline" data-i18n="tagline"></p>
+          <a class="cta" id="ctaLink" href="https://t.me/mesh0kbot" target="_blank" rel="noopener noreferrer">
+            <svg class="tg-plane" viewBox="0 0 24 24" aria-hidden="true">
+              <defs>
+                <linearGradient id="tgGradMain" x1="2" y1="3" x2="22" y2="21" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#7dd3fc" />
+                  <stop offset="55%" stop-color="#2aabee" />
+                  <stop offset="100%" stop-color="#1d6fe8" />
+                </linearGradient>
+                <linearGradient id="tgGradWing" x1="9" y1="13" x2="21" y2="4" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#bae6fd" />
+                  <stop offset="100%" stop-color="#38bdf8" />
+                </linearGradient>
+              </defs>
+              <path
+                fill="url(#tgGradMain)"
+                d="M21.46 4.24a1.15 1.15 0 0 0-1.22-.18L3.02 10.74c-.98.38-.94 1.79.06 2.11l4.18 1.32 1.62 5.2c.24.78 1.24 1 1.77.38l2.53-2.97 4.78 3.53c.72.53 1.74.14 1.93-.74L22.36 5.5c.14-.55-.27-1.08-.9-1.26Z"
+              />
+              <path
+                fill="url(#tgGradWing)"
+                opacity="0.88"
+                d="M7.26 14.17 20.68 5.27 10.22 15.46l-.39 3.63-2.57-4.92Z"
+              />
+              <path
+                fill="#0f3b78"
+                opacity="0.55"
+                d="m10.22 15.46 2.9 2.14-.62-2.95 8.35-9.5-10.63 10.31Z"
+              />
+            </svg>
+            <span data-i18n="cta"></span>
+          </a>
+        </div>
       </div>
-      <div class="ad">
-        Advertisment<br>
-      </div>
-    </aside>
+    </main>
+
+    <footer class="foot">
+      <span data-i18n="meta"></span>
+    </footer>
   </div>
 
   <script>
-    const frame = document.getElementById('frame');
-    const input = document.getElementById('src');
-    const go = document.getElementById('go');
+    const LOCALES = {
+      en: {
+        title: "MeshOk — @mesh0kbot",
+        brand: "MeshOk",
+        tagline: "FAST photo to 3D mesh asset generator",
+        cta: "open in telegram",
+        meta: "glb · ply",
+        alt: "Klein bottle"
+      }
+      // es: { title: "...", brand: "MeshOk", tagline: "", cta: "", meta: "glb · ply", alt: "..." }
+    };
 
-    function setSrc(url) {
-      if (!url) return;
-      frame.src = 'embed.html?src=' + encodeURIComponent(url);
-      history.replaceState(null, '', '?src=' + encodeURIComponent(url));
-      input.value = url;
+    const DEFAULT_LANG = "en";
+
+    function resolveLang() {
+      const params = new URLSearchParams(location.search);
+      const fromQuery = params.get("lang");
+      const fromStorage = localStorage.getItem("meshok_lang");
+      const candidate = (fromQuery || fromStorage || DEFAULT_LANG).toLowerCase();
+      return Object.prototype.hasOwnProperty.call(LOCALES, candidate) ? candidate : DEFAULT_LANG;
     }
 
-    const initial = new URLSearchParams(location.search).get('src') || './demo.glb';
-    setSrc(initial);
+    function renderLangSwitch(activeLang) {
+      const container = document.getElementById("langSwitch");
+      const codes = Object.keys(LOCALES);
+      container.innerHTML = "";
 
-    go.onclick = () => setSrc(input.value.trim());
-    input.onkeydown = (e) => { if (e.key === 'Enter') setSrc(input.value.trim()); };
+      codes.forEach((code) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lang-btn";
+        btn.textContent = code.toUpperCase();
+        btn.setAttribute("aria-pressed", String(code === activeLang));
+        btn.addEventListener("click", () => applyLocale(code));
+        container.appendChild(btn);
+      });
+
+      container.hidden = codes.length <= 1;
+    }
+
+    function applyLocale(lang) {
+      const code = Object.prototype.hasOwnProperty.call(LOCALES, lang) ? lang : DEFAULT_LANG;
+      const dict = LOCALES[code];
+
+      document.documentElement.lang = code;
+      document.documentElement.dataset.lang = code;
+      document.title = dict.title;
+      localStorage.setItem("meshok_lang", code);
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key] !== undefined) el.textContent = dict[key];
+      });
+
+      const img = document.getElementById("meshArt");
+      if (img && dict.alt) img.alt = dict.alt;
+
+      renderLangSwitch(code);
+    }
+
+    applyLocale(resolveLang());
   </script>
 </body>
 </html>
